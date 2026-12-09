@@ -6,7 +6,7 @@ license: MIT
 
 # ai-alarm — alarms for this session
 
-This session may be running inside `ai-alarm-wrapper`, which polls `./alarms.json` in the cwd and injects fired alarms into the agent's input. An alarm you register now wakes you later — as if the user typed it.
+This session may be running inside `ai-alarm-wrapper`, which polls `./alarm.jsonl` in the cwd and injects fired alarms into the agent's input. An alarm you register now wakes you later — as if the user typed it.
 
 ## Check: is this session wrapped?
 
@@ -22,7 +22,7 @@ echo "$w"
 ```
 
 - `wrapped` — alarms fire into this session. Proceed.
-- `unwrapped` — alarms persist in `./alarms.json` (⚠지남) and fire when a wrapped session next starts in this cwd. Tell the user that in-session wake-ups require `ai-alarm-wrapper -- <agent>`.
+- `unwrapped` — alarms persist in `./alarm.jsonl` (⚠지남) and fire when a wrapped session next starts in this cwd. Tell the user that in-session wake-ups require `ai-alarm-wrapper -- <agent>`.
 
 ## Register an alarm
 
@@ -53,5 +53,5 @@ ai-alarm list              # status: ⏳대기 / ⚠지남 / ✓발화
 ai-alarm cancel <id>       # or: ai-alarm rm <id>
 ```
 
-- `./alarms.json` is cwd-local runtime data — never commit it; add it to the project's `.gitignore` if missing.
+- `./alarm.jsonl` is cwd-local runtime data — never commit it; add it to the project's `.gitignore` if missing.
 - Fired alarms (✓발화) can be `rm`'d to keep the file readable.

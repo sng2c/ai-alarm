@@ -10,16 +10,54 @@ import json, re, sys, time, random
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-FILE = Path("alarms.json")
+FILE = Path("alarm.jsonl")
+OLD = Path("alarms.json")
 
-def load():
+def append_event(ev):
+    """이벤트 로그에 한 줄 append — 파일을 재작성하지 않습니다"""
+    with FILE.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(ev, ensure_ascii=False) + "\n")
+        f.flush()
+
+def migrate():
+    """구 alarms.json(배열)을 이벤트 로그로 1회 변환"""
     try:
-        return json.loads(FILE.read_text())
+        old = json.loads(OLD.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return []
+        return
+    with FILE.open("a", encoding="utf-8") as f:
+        for a in old:
+            f.write(json.dumps({"op": "add", "id": a["id"], "time": a["time"], "task": a["task"], "created": a.get("created")}, ensure_ascii=False) + "\n")
+            if a.get("fired"):
+                f.write(json.dumps({"op": "fire", "id": a["id"]}, ensure_ascii=False) + "\n")
+        f.flush()
+    OLD.unlink()
 
-def save(alarms):
-    FILE.write_text(json.dumps(alarms, ensure_ascii=False, indent=2))
+def fold():
+    """이벤트 로그를 재생해 현재 상태를 산출 — add/fire/cancel 중 마지막 op로 판정"""
+    if not FILE.exists() and OLD.exists():
+        migrate()
+    alarms = {}
+    try:
+        lines = FILE.read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return []
+    for line in lines:
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            ev = json.loads(line)
+        except ValueError:
+            continue  # 찢어진 마지막 라인은 무시
+        if ev.get("op") == "add":
+            alarms[ev["id"]] = {"id": ev["id"], "time": ev["time"], "task": ev["task"], "fired": False}
+        elif ev.get("op") == "fire":
+            if ev["id"] in alarms:
+                alarms[ev["id"]]["fired"] = True
+        elif ev.get("op") == "cancel":
+            alarms.pop(ev["id"], None)
+    return list(alarms.values())
 
 def parse_iso(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -72,19 +110,19 @@ def main():
         if not at:
             print('Usage: ai-alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)', file=sys.stderr)
             sys.exit(1)
-        alarm = {"id": gen_id(), "time": to_iso(at), "task": task, "fired": False, "created": to_iso(datetime.now())}
-        save(load() + [alarm])
+        alarm = {"id": gen_id(), "time": to_iso(at), "task": task}
+        append_event({"op": "add", **alarm, "created": to_iso(datetime.now())})
         print(f"⏰ 알람 추가: #{alarm['id']}\n   시간: {fmt(at)}\n   작업: {task}")
     elif cmd == "now":
         task = args[0] if args else None
         if not task:
             print('Usage: ai-alarm now "작업 내용" — 즉시 발화', file=sys.stderr)
             sys.exit(1)
-        alarm = {"id": gen_id(), "time": to_iso(datetime.now()), "task": task, "fired": False, "created": to_iso(datetime.now())}
-        save(load() + [alarm])
+        alarm = {"id": gen_id(), "time": to_iso(datetime.now()), "task": task}
+        append_event({"op": "add", **alarm, "created": to_iso(datetime.now())})
         print(f"⏰ 즉시 알람: #{alarm['id']}\n   작업: {task}")
     elif cmd == "list":
-        alarms = load()
+        alarms = fold()
         if not alarms:
             print("설정된 알람이 없습니다.")
             return
@@ -96,10 +134,11 @@ def main():
         if not args:
             print(f"Usage: ai-alarm {cmd} <id>", file=sys.stderr)
             sys.exit(1)
-        alarms, kept = load(), None
-        kept = [a for a in alarms if a["id"] != args[0]]
-        save(kept)
-        print(f"알람 #{args[0]} {'삭제' if cmd == 'rm' else '취소'}됨." if len(kept) < len(alarms) else f"알람 #{args[0]}을(를) 찾을 수 없습니다.")
+        if any(a["id"] == args[0] for a in fold()):
+            append_event({"op": "cancel", "id": args[0]})
+            print(f"알람 #{args[0]} {'삭제' if cmd == 'rm' else '취소'}됨.")
+        else:
+            print(f"알람 #{args[0]}을(를) 찾을 수 없습니다.")
     else:
         print(HELP)
 
