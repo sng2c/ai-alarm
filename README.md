@@ -116,6 +116,13 @@ Claude Code가 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권�
 }
 ```
 
+스킬까지 넣으면 자율화가 완성된다 — 미래 시점 언급("10분 뒤 확인해줘")을 Claude가 스스로 알람으로 바꾼다. Claude Code는 Agent Skills 표준을 따르므로 리포의 `skills/ai-alarm`을 symlink로 그대로 쓴다:
+
+```bash
+mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm
+# 또는 팀 공유: .claude/skills/ai-alarm 로 커밋
+```
+
 세션에서 말하면 된다:
 
 ```
