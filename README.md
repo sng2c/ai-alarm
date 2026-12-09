@@ -132,6 +132,17 @@ Claude:  $ ai-alarm add "16:50" "빌드 결과 확인"   ← "10분 뒤"를 절�
 Claude:  빌드 결과를 확인했습니다. (해당 작업 수행)
 ```
 
+### pi 스킬로 설치 (Agent Skills 호환)
+
+에이전트가 미래 시점 언급을 스스로 알람으로 바꾸도록 가르치는 스킬을 리포에 포함한다:
+
+```bash
+ln -s "$(pwd)/skills/ai-alarm" ~/.pi/agent/skills/ai-alarm                        # pi
+mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.agents/skills/ai-alarm   # Agent Skills 표준 위치
+```
+
+설치 후 `/reload`. 이제 "10분 뒤에 확인해줘"라고 말하면 에이전트가 알람을 걸고, 발화를 자기 할 일로 처리한다.
+
 ### 알람 라이프사이클
 
 | 상태 | 의미 |

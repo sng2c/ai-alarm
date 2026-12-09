@@ -1,0 +1,57 @@
+---
+name: ai-alarm
+description: Set and respond to session alarms. Use when the user mentions a future time or deferred action — "in 10 minutes", "at 16:30", "tomorrow morning", "remind me later", "check again after deploy". Covers registering alarms via the ai-alarm CLI, detecting whether the session runs inside ai-alarm-wrapper, and performing the task when an alarm fires.
+license: MIT
+---
+
+# ai-alarm — alarms for this session
+
+This session may be running inside `ai-alarm-wrapper`, which polls `./alarms.json` in the cwd and injects fired alarms into the agent's input. An alarm you register now wakes you later — as if the user typed it.
+
+## Check: is this session wrapped?
+
+Run before promising a wake-up:
+
+```bash
+p=$$; w=unwrapped
+while [ -n "$p" ] && [ "$p" -gt 1 ]; do
+  p=$(awk '/^PPid:/{print $2}' /proc/$p/status 2>/dev/null)
+  grep -qa ai-alarm-wrapper /proc/$p/cmdline 2>/dev/null && { w=wrapped; break; }
+done
+echo "$w"
+```
+
+- `wrapped` — alarms fire into this session. Proceed.
+- `unwrapped` — alarms persist in `./alarms.json` (⚠지남) and fire when a wrapped session next starts in this cwd. Tell the user that in-session wake-ups require `ai-alarm-wrapper -- <agent>`.
+
+## Register an alarm
+
+Convert relative time to absolute yourself. The CLI accepts `HH:MM` (a past time rolls to tomorrow) or ISO 8601:
+
+```bash
+ai-alarm add "16:50" "Check the deploy status and report failures"
+ai-alarm add "2026-12-25T09:00:00" "Prepare meeting notes"
+ai-alarm now "Retry the flaky test"    # immediate — fires ~1s later
+```
+
+**The task text is a memo to your future self.** Future-you has no context — state what to do, where, and on what. "Check build" fails; "Check the deploy status and report failures to the user" works.
+
+## When an alarm fires
+
+A line like this arrives as user input:
+
+```
+⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 09. 16:50 — Check the deploy status. Perform the task above.
+```
+
+Treat it as a real instruction from the user: perform the task immediately, then report what you did. No confirmation needed.
+
+## Housekeeping
+
+```bash
+ai-alarm list              # status: ⏳대기 / ⚠지남 / ✓발화
+ai-alarm cancel <id>       # or: ai-alarm rm <id>
+```
+
+- `./alarms.json` is cwd-local runtime data — never commit it; add it to the project's `.gitignore` if missing.
+- Fired alarms (✓발화) can be `rm`'d to keep the file readable.
