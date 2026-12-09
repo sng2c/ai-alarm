@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""alarm-wrapper — PTY 기반 에이전트 래퍼 + 알람 주입
+
+Usage: alarm-wrapper -- <command> [args...]
+알람은 ./alarms.json에서 감시되며, 발화 시 PTY에 주입된다.
+"""
+import os, sys, json, time, pty, select, signal, termios, tty, fcntl, struct
+from datetime import datetime
+from pathlib import Path
+
+ALARM_FILE = Path.cwd() / "alarms.json"
+
+load_alarms = lambda: json.loads(ALARM_FILE.read_text()) if ALARM_FILE.exists() else []
+save_alarms = lambda alarms: ALARM_FILE.write_text(json.dumps(alarms, ensure_ascii=False, indent=2))
+parse_iso = lambda s: datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+def check_alarms(master_fd):
+    """만료된 알람을 찾아 PTY master fd에 주입"""
+    alarms, changed = load_alarms(), False
+    for a in alarms:
+        if not a.get("fired") and parse_iso(a["time"]).timestamp() <= time.time():
+            a["fired"], changed = True, True
+            msg = (f"=== 알람 발화 ===\n\n⏰ [알람 #{a['id']}] {a['task']}\n"
+                   f"   시간: {parse_iso(a['time']).astimezone().strftime('%Y. %m. %d. %H:%M')}\n\n"
+                   f"위 작업을 수행하세요.\n")
+            os.write(master_fd, msg.encode() + b"\r")
+    if changed:
+        save_alarms(alarms)
+
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--"]:
+        args = args[1:]
+    if not args:
+        print("Usage: alarm-wrapper -- <command> [args...]", file=sys.stderr)
+        sys.exit(1)
+
+    print(f"🚀 에이전트 시작: {' '.join(args)}\n⏰ 알람 감시 시작 (./alarms.json)\n", file=sys.stderr)
+
+    is_tty = os.isatty(0)
+    old_termios = termios.tcgetattr(0) if is_tty else None
+    if is_tty:
+        tty.setraw(0)  # 특수 키 입력 통과
+
+    master, slave = pty.openpty()
+    if is_tty:
+        try:  # 터미널 크기 전파
+            rows, cols = struct.unpack("HH", fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8)[:4])
+            fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+        except OSError:
+            pass
+
+    pid = os.fork()
+    if pid == 0:  # 자식: slave PTY로 실행
+        os.setsid()
+        os.dup2(slave, 0); os.dup2(slave, 1); os.dup2(slave, 2)
+        os.close(master); os.close(slave)
+        os.execvpe(args[0], args, {**os.environ, "TERM": "xterm-256color"})
+        os._exit(1)
+
+    os.close(slave)  # 부모: master fd로 입출력 중계
+
+    def cleanup(signum):
+        if old_termios is not None:
+            termios.tcsetattr(0, termios.TCSADRAIN, old_termios)
+        try: os.close(master)
+        except OSError: pass
+        if signum:
+            try: os.kill(pid, signum)
+            except ProcessLookupError: pass
+
+    def forward(signum, _):  # TSTP/CONT/WINCH를 자식에게 전달
+        try: os.kill(pid, signum)
+        except ProcessLookupError: pass
+
+    for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGQUIT):
+        signal.signal(sig, lambda s, _: cleanup(s))
+    signal.signal(signal.SIGTSTP, forward)
+    signal.signal(signal.SIGCONT, forward)
+    if hasattr(signal, "SIGWINCH"):
+        def resize(signum, _):  # WINCH: PTY 창 크기를 stdin 크기로 갱신 후 전달
+            try:
+                rows, cols = struct.unpack("HH", fcntl.ioctl(0, termios.TIOCGWINSZ, b"\0" * 8)[:4])
+                fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", rows, cols, 0, 0))
+            except OSError:
+                pass
+            try: os.kill(pid, signum)
+            except ProcessLookupError: pass
+        signal.signal(signal.SIGWINCH, resize)
+
+    try:
+        while True:
+            exited, status = os.waitpid(pid, os.WNOHANG)
+            if exited:
+                code = status >> 8
+                print(f"\n에이전트 종료 (code: {code})", file=sys.stderr)
+                cleanup(0)
+                sys.exit(code)
+            for fd in select.select([master, 0], [], [], 1.0)[0]:
+                try:
+                    data = os.read(fd, 1024)
+                except OSError:
+                    continue
+                if fd == master:
+                    if not data:
+                        cleanup(0)
+                        sys.exit(0)
+                    sys.stdout.buffer.write(data)
+                    sys.stdout.buffer.flush()
+                elif data:
+                    os.write(master, data)
+            check_alarms(master)
+    except KeyboardInterrupt:
+        cleanup(signal.SIGTERM)
+        sys.exit(0)
+
+if __name__ == "__main__":
+    main()
