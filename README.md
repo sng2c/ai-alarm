@@ -23,7 +23,7 @@
 두 개의 독립 프로세스가 파일 하나를 공유한다. 서로의 존재를 모른다.
 
 ```
- [alarm] CLI (Node.js)          [alarm-wrapper] (Python 3)
+ [ai-alarm] CLI (Node.js)          [ai-alarm-wrapper] (Python 3)
   add / list / cancel            PTY 기반 에이전트 래퍼
        │                               │
        └────▶ ./alarms.json ◀── 1초 폴 ─┘
@@ -35,9 +35,9 @@
 
 **유일한 인터페이스는 `alarms.json`이다.** 이 탈결합이 핵심이다:
 
-- 에이전트 세션 안에서 `alarm add`로 스스로 알람을 걸 수 있다 — 같은 cwd면 wrapper에 도달한다
+- 에이전트 세션 안에서 `ai-alarm add`로 스스로 알람을 걸 수 있다 — 같은 cwd면 wrapper에 도달한다
 - wrapper가 죽어도 알람은 파일에 남고, 다음 wrapper 세션이 지나간 알람부터 회수한다
-- `alarm` CLI는 wrapper 없이도, wrapper는 CLI 없이도 동작한다
+- `ai-alarm` CLI는 wrapper 없이도, wrapper는 CLI 없이도 동작한다
 
 ### 핵심 원칙
 
@@ -56,26 +56,26 @@
 ```bash
 git clone https://github.com/sng2c/ai-alarm.git && cd ai-alarm
 mkdir -p ~/.local/bin
-ln -s "$(pwd)/alarm" "$(pwd)/alarm-wrapper" ~/.local/bin/
+ln -s "$(pwd)/ai-alarm" "$(pwd)/ai-alarm-wrapper" ~/.local/bin/
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc   # PATH에 없다면
 ```
 
 설치 위치는 `alarms.json`과 무관하다 — 저장소는 언제나 **현재 디렉토리(cwd)** 기준으로 결정된다.
 
-### 알람 관리 — `alarm`
+### 알람 관리 — `ai-alarm`
 
 ```bash
-alarm add "16:30" "배포 결과 확인"             # HH:MM — 이미 지난 시각이면 내일
-alarm add "2026-12-25T09:00:00" "회의록 정리"   # ISO 8601 — 무타임존 문자열은 로컬 시간
-alarm list                                    # 상태: ⏳대기 / ⚠지남 / ✓발화
-alarm cancel <id>                             # 삭제: alarm rm <id>와 동일
+ai-alarm add "16:30" "배포 결과 확인"             # HH:MM — 이미 지난 시각이면 내일
+ai-alarm add "2026-12-25T09:00:00" "회의록 정리"   # ISO 8601 — 무타임존 문자열은 로컬 시간
+ai-alarm list                                    # 상태: ⏳대기 / ⚠지남 / ✓발화
+ai-alarm cancel <id>                             # 삭제: ai-alarm rm <id>와 동일
 ```
 
-### 실행 — `alarm-wrapper`
+### 실행 — `ai-alarm-wrapper`
 
 ```bash
-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
-alarm-wrapper -- claude
+ai-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
+ai-alarm-wrapper -- claude
 ```
 
 시간이 되면 wrapper가 에이전트의 입력(PTY)에 이렇게 주입한다:
@@ -95,10 +95,10 @@ alarm-wrapper -- claude
 
 ```
 사용자:  10분 뒤에 빌드 결과 확인해줘
-에이전트: alarm add "16:50" "빌드 결과 확인"   ← 자기 셸에서 직접 실행
+에이전트: ai-alarm add "16:50" "빌드 결과 확인"   ← 자기 셸에서 직접 실행
 ```
 
-유일한 인터페이스가 cwd의 `alarms.json`이므로, 에이전트가 자기 셸에서 `alarm add`를 실행하면 wrapper에 그대로 도달한다. "10분 뒤" 같은 상대 시각을 절대 시각으로 환산하는 것도 에이전트의 몫이다 — CLI는 HH:MM 또는 ISO 8601만 받는다.
+유일한 인터페이스가 cwd의 `alarms.json`이므로, 에이전트가 자기 셸에서 `ai-alarm add`를 실행하면 wrapper에 그대로 도달한다. "10분 뒤" 같은 상대 시각을 절대 시각으로 환산하는 것도 에이전트의 몫이다 — CLI는 HH:MM 또는 ISO 8601만 받는다.
 
 ### 알람 라이프사이클
 

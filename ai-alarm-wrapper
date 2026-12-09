@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""alarm-wrapper — PTY 기반 에이전트 래퍼 + 알람 주입
+"""ai-alarm-wrapper — PTY 기반 에이전트 래퍼 + 알람 주입
 
-Usage: alarm-wrapper -- <command> [args...]
+Usage: ai-alarm-wrapper -- <command> [args...]
 알람은 ./alarms.json에서 감시되며, 발화 시 PTY에 주입된다.
 """
 import os, sys, json, time, pty, select, signal, termios, tty, fcntl, struct
@@ -32,7 +32,7 @@ def main():
     if args[:1] == ["--"]:
         args = args[1:]
     if not args:
-        print("Usage: alarm-wrapper -- <command> [args...]", file=sys.stderr)
+        print("Usage: ai-alarm-wrapper -- <command> [args...]", file=sys.stderr)
         sys.exit(1)
 
     print(f"🚀 에이전트 시작: {' '.join(args)}\n⏰ 알람 감시 시작 (./alarms.json)\n", file=sys.stderr)

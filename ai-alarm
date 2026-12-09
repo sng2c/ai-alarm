@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// alarm — 알람 관리 CLI
-//   alarm add "16:30" "작업 내용"   알람 추가 (HH:MM 또는 ISO 8601, 지난 HH:MM이면 내일)
-//   alarm list                      목록
-//   alarm cancel <id>               취소
-//   alarm rm <id>                   삭제
+// ai-alarm — 알람 관리 CLI
+//   ai-alarm add "16:30" "작업 내용"   알람 추가 (HH:MM 또는 ISO 8601, 지난 HH:MM이면 내일)
+//   ai-alarm list                      목록
+//   ai-alarm cancel <id>               취소
+//   ai-alarm rm <id>                   삭제
 
 const fs = require('fs');
 const FILE = 'alarms.json';
@@ -28,7 +28,7 @@ switch (cmd) {
   case 'add': {
     const [timeStr, task] = args;
     const at = timeStr && task && parseTime(timeStr);
-    if (!at) { console.error('Usage: alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)'); process.exit(1); }
+    if (!at) { console.error('Usage: ai-alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)'); process.exit(1); }
     const alarm = {
       id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       time: at.toISOString(), task, fired: false, created: new Date().toISOString(),
@@ -50,12 +50,12 @@ switch (cmd) {
   case 'cancel':
   case 'rm': {
     const [id] = args;
-    if (!id) { console.error(`Usage: alarm ${cmd} <id>`); process.exit(1); }
+    if (!id) { console.error(`Usage: ai-alarm ${cmd} <id>`); process.exit(1); }
     const alarms = load(), kept = alarms.filter(a => a.id !== id);
     save(kept);
     console.log(kept.length < alarms.length ? `알람 #${id} ${cmd === 'rm' ? '삭제' : '취소'}됨.` : `알람 #${id}을(를) 찾을 수 없습니다.`);
     break;
   }
   default:
-    console.log(`alarm — 알람 관리 CLI\n\nUsage:\n  alarm add "16:30" "작업 내용"   알람 추가\n  alarm list                     목록\n  alarm cancel|rm <id>           취소/삭제`);
+    console.log(`ai-alarm — 알람 관리 CLI\n\nUsage:\n  ai-alarm add "16:30" "작업 내용"   알람 추가\n  ai-alarm list                     목록\n  ai-alarm cancel|rm <id>           취소/삭제`);
 }
