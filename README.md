@@ -99,10 +99,11 @@ ai-alarm-wrapper -- claude
 
 ### Claude Code에서 쓰기
 
-터미널에서 claude를 감싼다:
+스킬부터 설치한다 — 이게 자율화의 엔진이다. 미래 시점 언급("10분 뒤 확인해줘")을 Claude가 스스로 알람으로 바꾸게 한다. Claude Code는 Agent Skills 표준을 따르므로 리포의 `skills/ai-alarm`을 symlink로 그대로 쓴다:
 
 ```bash
-ai-alarm-wrapper -- claude
+mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm
+# 또는 팀 공유: .claude/skills/ai-alarm 로 커밋
 ```
 
 Claude Code가 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용한다 — 프롬프트에서 허용하거나 미리 설정한다:
@@ -116,14 +117,13 @@ Claude Code가 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권�
 }
 ```
 
-스킬까지 넣으면 자율화가 완성된다 — 미래 시점 언급("10분 뒤 확인해줘")을 Claude가 스스로 알람으로 바꾼다. Claude Code는 Agent Skills 표준을 따르므로 리포의 `skills/ai-alarm`을 symlink로 그대로 쓴다:
+세션은 wrapper로 감싸 시작한다:
 
 ```bash
-mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm
-# 또는 팀 공유: .claude/skills/ai-alarm 로 커밋
+ai-alarm-wrapper -- claude
 ```
 
-세션에서 말하면 된다:
+이제 세션에서 말하면 된다:
 
 ```
 사용자:  10분 뒤에 빌드 결과 확인해줘
