@@ -89,15 +89,30 @@ Claude:  빌드 결과를 확인했습니다. (해당 작업 수행)
 
 ### 에이전트 지시
 
-에이전트가 위 흐름을 스스로 알게 하려면 스킬을 설치합니다 — Agent Skills 표준을 따르는 하네스 전부에서 리포의 `skills/ai-alarm`을 그대로 씁니다:
+에이전트 세션에서 "ai-alarm 설치해줘"라고 지시하세요 — 에이전트가 아래 직접 설치를 읽고 그대로 실행합니다. 사람이 명령을 옮겨 타이핑할 필요가 없습니다 (권한 프롬프트가 뜨면 허용하면 됩니다).
+
+### 직접 설치
+
+외부 의존 0 — Python 3(표준 라이브러리)만 있으면 됩니다.
+
+**바이너리** — 클론 후 symlink로 PATH에 연결합니다:
+
+```bash
+git clone https://github.com/sng2c/ai-alarm.git && cd ai-alarm
+mkdir -p ~/.local/bin
+ln -s "$(pwd)/ai-alarm" "$(pwd)/ai-alarm-wrapper" ~/.local/bin/
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc   # PATH에 없다면
+```
+
+**스킬** — 에이전트가 미래 시점 언급을 스스로 알람으로 바꾸게 합니다. Agent Skills 표준을 따르는 하네스 전부에서 리포의 `skills/ai-alarm`을 그대로 씁니다:
 
 ```bash
 mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm    # Claude Code (팀 공유는 .claude/skills/ 로 커밋)
-ln -s "$(pwd)/skills/ai-alarm" ~/.pi/agent/skills/ai-alarm                             # pi
+ln -s "$(pwd)/skills/ai-alarm" ~/.pi/agent/skills/ai-alarm                             # pi (설치 후 /reload)
 mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.agents/skills/ai-alarm  # Agent Skills 표준 위치
 ```
 
-Claude Code는 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용해야 합니다 — 프롬프트에서 허용하거나 미리 설정합니다:
+**Claude Code 권한** — 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용합니다 — 프롬프트에서 허용하거나 미리 설정합니다:
 
 ```json
 // ~/.claude/settings.json 또는 프로젝트 .claude/settings.local.json
@@ -106,19 +121,6 @@ Claude Code는 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권�
     "allow": ["Bash(ai-alarm:*)"]
   }
 }
-```
-
-pi에서는 설치 후 `/reload`를 실행하세요.
-
-### 직접 설치
-
-외부 의존 0 — Python 3(표준 라이브러리)만 있으면 됩니다. 클론 후 symlink로 PATH에 연결합니다:
-
-```bash
-git clone https://github.com/sng2c/ai-alarm.git && cd ai-alarm
-mkdir -p ~/.local/bin
-ln -s "$(pwd)/ai-alarm" "$(pwd)/ai-alarm-wrapper" ~/.local/bin/
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc   # PATH에 없다면
 ```
 
 설치 위치는 `alarms.json`과 무관합니다 — 저장소는 언제나 **현재 디렉토리(cwd)** 기준으로 결정됩니다.
