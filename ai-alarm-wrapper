@@ -129,6 +129,7 @@ def main():
             except ProcessLookupError: pass
         signal.signal(signal.SIGWINCH, resize)
 
+    watch = [master, 0]
     try:
         while True:
             exited, status = os.waitpid(pid, os.WNOHANG)
@@ -137,7 +138,7 @@ def main():
                 print(f"\n에이전트 종료 (code: {code})", file=sys.stderr)
                 cleanup(0)
                 sys.exit(code)
-            for fd in select.select([master, 0], [], [], 1.0)[0]:
+            for fd in select.select(watch, [], [], 1.0)[0]:
                 try:
                     data = os.read(fd, 1024)
                 except OSError:
@@ -148,8 +149,11 @@ def main():
                         sys.exit(0)
                     sys.stdout.buffer.write(data)
                     sys.stdout.buffer.flush()
-                elif data:
-                    os.write(master, data)
+                elif fd == 0:
+                    if not data:
+                        watch = [master]  # stdin EOF — 더는 감시하지 않습니다
+                    else:
+                        os.write(master, data)
             check_alarms(master)
     except KeyboardInterrupt:
         cleanup(signal.SIGTERM)
