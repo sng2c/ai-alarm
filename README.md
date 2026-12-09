@@ -23,7 +23,7 @@ AI 활용에서 사람의 시간을 아끼는 방법 — *AI에게 시계를 줘
 
 ```
  [ai-alarm] CLI (Python 3)         [ai-alarm-wrapper] (Python 3)
-  add / list / cancel            PTY 기반 에이전트 래퍼
+  add / now / list / cancel      PTY 기반 에이전트 래퍼
        │                               │
        └────▶ ./alarms.json ◀── 1초 폴 ─┘
               (cwd별 저장소)     발화 시 PTY에 주입
