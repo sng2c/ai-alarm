@@ -72,6 +72,8 @@ ai-alarm list                                    # 상태: ⏳대기 / ⚠지남
 ai-alarm cancel <id>                             # 삭제: ai-alarm rm <id>와 동일
 ```
 
+`<id>`는 자동 부여된다 — 생성 시각(base36) + 난수 6자, 예: `mxfl40u5n4bwec`. 같은 밀리초 등록에도 충돌이 없고, 시각이 접두사라 정렬 순서 = 생성 순서다. 등록 출력으로 알려주고, `list`에 표시되며, `cancel|rm`의 삭제 키이자 발화 메시지의 식별자다.
+
 ### 실행 — `ai-alarm-wrapper`
 
 ```bash
