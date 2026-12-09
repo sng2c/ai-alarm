@@ -21,15 +21,17 @@ AI 활용에서 사람의 시간을 아끼는 방법 — *AI에게 시계를 줘
 
 두 개의 독립 프로세스가 파일 하나를 공유합니다. 서로의 존재를 모릅니다.
 
-```
- [ai-alarm] CLI (Python 3)         [ai-alarm-wrapper] (Python 3)
-  add / now / list / cancel      PTY 기반 에이전트 래퍼
-       │                               │
-       └────▶ ./alarm.jsonl ◀── 1초 폴 ─┘
-              (cwd별 저장소)     발화 시 PTY에 주입
-                                       │
-                                       ▼
-                        pi / claude / 임의의 CLI 에이전트
+```mermaid
+flowchart TB
+    CLI["ai-alarm CLI (Python 3)<br>add · now · list · cancel"]
+    WRAP["ai-alarm-wrapper (Python 3)<br>PTY 기반 에이전트 래퍼"]
+    LOG[("alarm.jsonl<br>cwd별 append-only 이벤트 로그")]
+    AGENT["pi / claude / 임의의 CLI 에이전트"]
+
+    CLI  -->|"이벤트 append"| LOG
+    WRAP -->|"1초 폴"| LOG
+    LOG  -->|"만료된 알람"| WRAP
+    WRAP -->|"발화 시 PTY 주입"| AGENT
 ```
 
 **유일한 인터페이스는 `alarm.jsonl`입니다** — append-only 이벤트 로그로, 등록·발화·취소가 모두 한 줄 append로 기록되고 상태는 로그를 재생해 판정됩니다. 이 탈결합이 핵심입니다:
