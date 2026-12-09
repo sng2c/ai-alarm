@@ -97,6 +97,41 @@ ai-alarm-wrapper -- claude
 
 유일한 인터페이스가 cwd의 `alarms.json`이므로, 에이전트가 자기 셸에서 `ai-alarm add`를 실행하면 wrapper에 그대로 도달한다. "10분 뒤" 같은 상대 시각을 절대 시각으로 환산하는 것도 에이전트의 몫이다 — CLI는 HH:MM 또는 ISO 8601만 받는다.
 
+### Claude Code에서 쓰기
+
+터미널에서 claude를 감싼다:
+
+```bash
+ai-alarm-wrapper -- claude
+```
+
+Claude Code가 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용한다 — 프롬프트에서 허용하거나 미리 설정한다:
+
+```json
+// ~/.claude/settings.json 또는 프로젝트 .claude/settings.local.json
+{
+  "permissions": {
+    "allow": ["Bash(ai-alarm:*)"]
+  }
+}
+```
+
+세션에서 말하면 된다:
+
+```
+사용자:  10분 뒤에 빌드 결과 확인해줘
+
+Claude:  $ ai-alarm add "16:50" "빌드 결과 확인"   ← "10분 뒤"를 절대 시각으로 환산해 직접 실행
+         ⏰ 알람 추가: #mxfg32tvb5sufq
+         알람을 걸어두겠습니다. 16:50에 확인하겠습니다.
+
+...16:50 — wrapper가 PTY에 한 줄을 주입한다:
+
+⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 09. 16:50 — 빌드 결과 확인. Perform the task above.
+
+Claude:  빌드 결과를 확인했습니다. (해당 작업 수행)
+```
+
 ### 알람 라이프사이클
 
 | 상태 | 의미 |
