@@ -1,73 +1,107 @@
-#!/usr/bin/env node
-// ai-alarm — 알람 관리 CLI
-//   ai-alarm add "16:30" "작업 내용"   알람 추가 (HH:MM 또는 ISO 8601, 지난 HH:MM이면 내일)
-//   ai-alarm now "작업 내용"           즉시 발화
-//   ai-alarm list                      목록
-//   ai-alarm cancel <id>               취소
-//   ai-alarm rm <id>                   삭제
+#!/usr/bin/env python3
+"""ai-alarm — 알람 관리 CLI
+  ai-alarm add "16:30" "작업 내용"   알람 추가 (HH:MM 또는 ISO 8601, 지난 HH:MM이면 내일)
+  ai-alarm now "작업 내용"           즉시 발화
+  ai-alarm list                      목록
+  ai-alarm cancel <id>               취소
+  ai-alarm rm <id>                   삭제
+"""
+import json, re, sys, time, random
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
 
-const fs = require('fs');
-const FILE = 'alarms.json';
-const load = () => { try { return JSON.parse(fs.readFileSync(FILE, 'utf8')); } catch { return []; } };
-const save = a => fs.writeFileSync(FILE, JSON.stringify(a, null, 2));
-const fmt = d => d.toLocaleString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+FILE = Path("alarms.json")
 
-function parseTime(s) {
-  const iso = new Date(s);
-  if (!isNaN(iso)) return iso;
-  const m = s.match(/^(\d{1,2}):(\d{2})$/);
-  if (!m) return null;
-  const t = new Date();
-  t.setHours(+m[1], +m[2], 0, 0);
-  if (t <= new Date()) t.setDate(t.getDate() + 1); // 이미 지났으면 내일
-  return t;
-}
+def load():
+    try:
+        return json.loads(FILE.read_text())
+    except (OSError, ValueError):
+        return []
 
-const [, , cmd, ...args] = process.argv;
+def save(alarms):
+    FILE.write_text(json.dumps(alarms, ensure_ascii=False, indent=2))
 
-switch (cmd) {
-  case 'add': {
-    const [timeStr, task] = args;
-    const at = timeStr && task && parseTime(timeStr);
-    if (!at) { console.error('Usage: ai-alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)'); process.exit(1); }
-    const alarm = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      time: at.toISOString(), task, fired: false, created: new Date().toISOString(),
-    };
-    save([...load(), alarm]);
-    console.log(`⏰ 알람 추가: #${alarm.id}\n   시간: ${fmt(at)}\n   작업: ${task}`);
-    break;
-  }
-  case 'now': {
-    const [task] = args;
-    if (!task) { console.error('Usage: ai-alarm now "작업 내용" — 즉시 발화'); process.exit(1); }
-    const alarm = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      time: new Date().toISOString(), task, fired: false, created: new Date().toISOString(),
-    };
-    save([...load(), alarm]);
-    console.log(`⏰ 즉시 알람: #${alarm.id}\n   작업: ${task}`);
-    break;
-  }
-  case 'list': {
-    const alarms = load();
-    if (!alarms.length) { console.log('설정된 알람이 없습니다.'); break; }
-    console.log(`알람 ${alarms.length}개:\n`);
-    for (const a of alarms) {
-      const st = a.fired ? '✓발화' : (new Date(a.time) > new Date() ? '⏳대기' : '⚠지남');
-      console.log(`${st} #${a.id} | ${fmt(new Date(a.time))} | ${a.task}`);
-    }
-    break;
-  }
-  case 'cancel':
-  case 'rm': {
-    const [id] = args;
-    if (!id) { console.error(`Usage: ai-alarm ${cmd} <id>`); process.exit(1); }
-    const alarms = load(), kept = alarms.filter(a => a.id !== id);
-    save(kept);
-    console.log(kept.length < alarms.length ? `알람 #${id} ${cmd === 'rm' ? '삭제' : '취소'}됨.` : `알람 #${id}을(를) 찾을 수 없습니다.`);
-    break;
-  }
-  default:
-    console.log(`ai-alarm — 알람 관리 CLI\n\nUsage:\n  ai-alarm add "16:30" "작업 내용"   알람 추가\n  ai-alarm now "작업 내용"           즉시 발화\n  ai-alarm list                     목록\n  ai-alarm cancel|rm <id>           취소/삭제`);
-}
+def parse_iso(s):
+    return datetime.fromisoformat(s.replace("Z", "+00:00"))
+
+def to_iso(dt):
+    """JS Date.toISOString() 호환 — UTC ISO 8601 (ms, Z)"""
+    if dt.tzinfo is None:
+        dt = dt.astimezone()  # naive → 로컬 타임존
+    dt = dt.astimezone(timezone.utc)
+    return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}Z"
+
+def gen_id():
+    """JS Date.now().toString(36) + 난수 6자와 동일한 구조"""
+    n, d = int(time.time() * 1000), "0123456789abcdefghijklmnopqrstuvwxyz"
+    s = ""
+    while n:
+        n, r = divmod(n, 36)
+        s = d[r] + s
+    return s + "".join(random.choice(d) for _ in range(6))
+
+def fmt(dt):
+    """JS toLocaleString('ko-KR') 호환 — 오전/오후 12시간제"""
+    dt = dt.astimezone() if dt.tzinfo else dt
+    h12 = dt.hour % 12 or 12
+    return f"{dt.year}. {dt.month:02d}. {dt.day:02d}. {'오전' if dt.hour < 12 else '오후'} {h12}:{dt.minute:02d}"
+
+def parse_time(s):
+    try:
+        return parse_iso(s)
+    except ValueError:
+        pass
+    m = re.match(r"^(\d{1,2}):(\d{2})$", s)
+    if not m:
+        return None
+    h, mi = int(m[1]), int(m[2])
+    t = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(hours=h, minutes=mi)
+    if t <= datetime.now():
+        t += timedelta(days=1)  # 이미 지났으면 내일
+    return t
+
+HELP = 'ai-alarm — 알람 관리 CLI\n\nUsage:\n  ai-alarm add "16:30" "작업 내용"   알람 추가\n  ai-alarm now "작업 내용"           즉시 발화\n  ai-alarm list                     목록\n  ai-alarm cancel|rm <id>           취소/삭제'
+
+def main():
+    argv = sys.argv[1:]
+    cmd, args = (argv[0] if argv else None), argv[1:]
+
+    if cmd == "add":
+        time_str, task = (args + [None, None])[:2]
+        at = time_str and task and parse_time(time_str)
+        if not at:
+            print('Usage: ai-alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)', file=sys.stderr)
+            sys.exit(1)
+        alarm = {"id": gen_id(), "time": to_iso(at), "task": task, "fired": False, "created": to_iso(datetime.now())}
+        save(load() + [alarm])
+        print(f"⏰ 알람 추가: #{alarm['id']}\n   시간: {fmt(at)}\n   작업: {task}")
+    elif cmd == "now":
+        task = args[0] if args else None
+        if not task:
+            print('Usage: ai-alarm now "작업 내용" — 즉시 발화', file=sys.stderr)
+            sys.exit(1)
+        alarm = {"id": gen_id(), "time": to_iso(datetime.now()), "task": task, "fired": False, "created": to_iso(datetime.now())}
+        save(load() + [alarm])
+        print(f"⏰ 즉시 알람: #{alarm['id']}\n   작업: {task}")
+    elif cmd == "list":
+        alarms = load()
+        if not alarms:
+            print("설정된 알람이 없습니다.")
+            return
+        print(f"알람 {len(alarms)}개:\n")
+        for a in alarms:
+            st = "✓발화" if a["fired"] else ("⏳대기" if parse_iso(a["time"]) > datetime.now(timezone.utc) else "⚠지남")
+            print(f"{st} #{a['id']} | {fmt(parse_iso(a['time']))} | {a['task']}")
+    elif cmd in ("cancel", "rm"):
+        if not args:
+            print(f"Usage: ai-alarm {cmd} <id>", file=sys.stderr)
+            sys.exit(1)
+        alarms, kept = load(), None
+        kept = [a for a in alarms if a["id"] != args[0]]
+        save(kept)
+        print(f"알람 #{args[0]} {'삭제' if cmd == 'rm' else '취소'}됨." if len(kept) < len(alarms) else f"알람 #{args[0]}을(를) 찾을 수 없습니다.")
+    else:
+        print(HELP)
+
+if __name__ == "__main__":
+    main()

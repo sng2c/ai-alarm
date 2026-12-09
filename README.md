@@ -22,7 +22,7 @@ AI 활용에서 사람의 시간을 아끼는 방법 — *AI에게 시계를 줘
 두 개의 독립 프로세스가 파일 하나를 공유합니다. 서로의 존재를 모릅니다.
 
 ```
- [ai-alarm] CLI (Node.js)          [ai-alarm-wrapper] (Python 3)
+ [ai-alarm] CLI (Python 3)         [ai-alarm-wrapper] (Python 3)
   add / list / cancel            PTY 기반 에이전트 래퍼
        │                               │
        └────▶ ./alarms.json ◀── 1초 폴 ─┘
@@ -119,7 +119,7 @@ pi에서는 설치 후 `/reload`를 실행하세요. 이제 "10분 뒤에 확인
 
 ### 직접 설치
 
-외부 의존 0 — Python 3(표준 라이브러리)과 Node.js만 있으면 됩니다. 클론 후 symlink로 PATH에 연결합니다:
+외부 의존 0 — Python 3(표준 라이브러리)만 있으면 됩니다. 클론 후 symlink로 PATH에 연결합니다:
 
 ```bash
 git clone https://github.com/sng2c/ai-alarm.git && cd ai-alarm
