@@ -161,7 +161,7 @@ ai-alarm-wrapper -- claude
 
 | 상태 | 의미 |
 |---|---|
-| ⏳대기 | `time`이 미래 — wrapper가 1초 간격으로 폴링 |
+| ⏳대기 | `time`이 미래 — wrapper가 최대 1초 간격으로 폴링 |
 | ⚠지남 | `time`이 지났으나 아직 발화 안 됨 — wrapper 부재 중에도 파일에 잔존 |
 | ✓발화 | PTY에 주입 완료, `fired: true`로 파일에 기록 |
 
