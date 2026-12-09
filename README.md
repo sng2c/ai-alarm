@@ -134,6 +134,8 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc   # PATH에 없다면
 
 ### `ai-alarm` — 알람 관리
 
+시간 인자는 `HH:MM` 또는 ISO 8601만 받습니다.
+
 ```bash
 ai-alarm add "16:30" "배포 결과 확인"             # HH:MM — 이미 지난 시각이면 내일
 ai-alarm add "2026-12-25T09:00:00" "회의록 정리"   # ISO 8601 — 무타임존 문자열은 로컬 시간
@@ -141,8 +143,6 @@ ai-alarm now "빌드 결과 확인"                     # 즉시 발화 — wrap
 ai-alarm list                                    # 상태: ⏳대기 / ⚠지남 / ✓발화
 ai-alarm cancel <id>                             # 삭제: ai-alarm rm <id>와 동일
 ```
-
-시간 인자는 `HH:MM` 또는 ISO 8601만 받습니다.
 
 `<id>`는 자동으로 부여됩니다 — 생성 시각(base36) + 난수 6자, 예: `mxfl40u5n4bwec`. 같은 밀리초 등록에도 충돌이 없고, 시각이 접두사라 정렬 순서 = 생성 순서입니다. 등록 출력으로 알려주고, `list`에 표시되며, `cancel|rm`의 삭제 키이자 발화 메시지의 식별자입니다.
 
