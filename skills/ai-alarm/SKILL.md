@@ -36,6 +36,16 @@ ai-alarm now "Retry the flaky test"    # immediate — fires ~1s later
 
 **The task text is a memo to your future self.** Future-you has no context — state what to do, where, and on what. "Check build" fails; "Check the deploy status and report failures to the user" works.
 
+## Recurring reminders
+
+There is no repeat syntax — the agent is the scheduler. When the user wants a recurring alarm, put the re-registration instruction in the task text itself:
+
+```bash
+ai-alarm add "09:00" "Check server status and summarize. Then set tomorrow's 09:00 alarm again."
+```
+
+When it fires, perform the task, then re-register the next alarm yourself with `ai-alarm add`. Conditions in the text ("if the build is still failing, set another one in 10 minutes") are yours to judge at fire time.
+
 ## When an alarm fires
 
 A line like this arrives as user input:
