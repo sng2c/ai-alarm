@@ -67,6 +67,7 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc   # PATH에 없다면
 ```bash
 ai-alarm add "16:30" "배포 결과 확인"             # HH:MM — 이미 지난 시각이면 내일
 ai-alarm add "2026-12-25T09:00:00" "회의록 정리"   # ISO 8601 — 무타임존 문자열은 로컬 시간
+ai-alarm now "빌드 결과 확인"                     # 즉시 발화 — wrapper 폴(~1초) 후 주입
 ai-alarm list                                    # 상태: ⏳대기 / ⚠지남 / ✓발화
 ai-alarm cancel <id>                             # 삭제: ai-alarm rm <id>와 동일
 ```
@@ -78,15 +79,10 @@ ai-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
 ai-alarm-wrapper -- claude
 ```
 
-시간이 되면 wrapper가 에이전트의 입력(PTY)에 이렇게 주입한다:
+시간이 되면 wrapper가 에이전트의 입력(PTY)에 한 줄로 주입한다:
 
 ```
-=== 알람 발화 ===
-
-⏰ [알람 #mxfg32tvb5sufq] 배포 결과 확인
-   시간: 2026. 12. 10. 오전 12:01
-
-위 작업을 수행하세요.
+⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 10. 00:01 — 배포 결과 확인. Perform the task above.
 ```
 
 ### 에이전트에게 지시하기

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // ai-alarm — 알람 관리 CLI
 //   ai-alarm add "16:30" "작업 내용"   알람 추가 (HH:MM 또는 ISO 8601, 지난 HH:MM이면 내일)
+//   ai-alarm now "작업 내용"           즉시 발화
 //   ai-alarm list                      목록
 //   ai-alarm cancel <id>               취소
 //   ai-alarm rm <id>                   삭제
@@ -37,6 +38,17 @@ switch (cmd) {
     console.log(`⏰ 알람 추가: #${alarm.id}\n   시간: ${fmt(at)}\n   작업: ${task}`);
     break;
   }
+  case 'now': {
+    const [task] = args;
+    if (!task) { console.error('Usage: ai-alarm now "작업 내용" — 즉시 발화'); process.exit(1); }
+    const alarm = {
+      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      time: new Date().toISOString(), task, fired: false, created: new Date().toISOString(),
+    };
+    save([...load(), alarm]);
+    console.log(`⏰ 즉시 알람: #${alarm.id}\n   작업: ${task}`);
+    break;
+  }
   case 'list': {
     const alarms = load();
     if (!alarms.length) { console.log('설정된 알람이 없습니다.'); break; }
@@ -57,5 +69,5 @@ switch (cmd) {
     break;
   }
   default:
-    console.log(`ai-alarm — 알람 관리 CLI\n\nUsage:\n  ai-alarm add "16:30" "작업 내용"   알람 추가\n  ai-alarm list                     목록\n  ai-alarm cancel|rm <id>           취소/삭제`);
+    console.log(`ai-alarm — 알람 관리 CLI\n\nUsage:\n  ai-alarm add "16:30" "작업 내용"   알람 추가\n  ai-alarm now "작업 내용"           즉시 발화\n  ai-alarm list                     목록\n  ai-alarm cancel|rm <id>           취소/삭제`);
 }

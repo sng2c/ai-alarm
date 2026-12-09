@@ -20,9 +20,8 @@ def check_alarms(master_fd):
     for a in alarms:
         if not a.get("fired") and parse_iso(a["time"]).timestamp() <= time.time():
             a["fired"], changed = True, True
-            msg = (f"=== 알람 발화 ===\n\n⏰ [알람 #{a['id']}] {a['task']}\n"
-                   f"   시간: {parse_iso(a['time']).astimezone().strftime('%Y. %m. %d. %H:%M')}\n\n"
-                   f"위 작업을 수행하세요.\n")
+            at = parse_iso(a["time"]).astimezone().strftime("%Y. %m. %d. %H:%M")
+            msg = f"⏰ ALARM #{a['id']} at {at} — {a['task']}. Perform the task above.\n"
             os.write(master_fd, msg.encode() + b"\r")
     if changed:
         save_alarms(alarms)
