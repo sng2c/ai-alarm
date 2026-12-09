@@ -50,31 +50,13 @@ AI 활용에서 사람의 시간을 아끼는 방법 — *AI에게 시계를 줘
 
 ### 실행방법
 
-스킬부터 설치한다 — 이게 자율화의 엔진이다. 미래 시점 언급("10분 뒤 확인해줘")을 Claude가 스스로 알람으로 바꾸게 한다. Claude Code는 Agent Skills 표준을 따르므로 리포의 `skills/ai-alarm`을 symlink로 그대로 쓴다:
-
-```bash
-mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm
-# 또는 팀 공유: .claude/skills/ai-alarm 로 커밋
-```
-
-Claude Code가 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용한다 — 프롬프트에서 허용하거나 미리 설정한다:
-
-```json
-// ~/.claude/settings.json 또는 프로젝트 .claude/settings.local.json
-{
-  "permissions": {
-    "allow": ["Bash(ai-alarm:*)"]
-  }
-}
-```
-
 세션은 wrapper로 감싸 시작한다:
 
 ```bash
 ai-alarm-wrapper -- claude
 ```
 
-이제 세션에서 말하면 된다:
+이제 세션에서 말하면 된다 (스킬·권한 설정은 아래 설치 참조):
 
 ```
 사용자:  10분 뒤에 빌드 결과 확인해줘
@@ -114,11 +96,23 @@ Claude:  빌드 결과를 확인했습니다. (해당 작업 수행)
 
 유일한 인터페이스가 cwd의 `alarms.json`이므로, 에이전트가 자기 셸에서 `ai-alarm add`를 실행하면 wrapper에 그대로 도달한다. "10분 뒤" 같은 상대 시각을 절대 시각으로 환산하는 것도 에이전트의 몫이다 — CLI는 HH:MM 또는 ISO 8601만 받는다.
 
-에이전트가 이 흐름을 스스로 알게 하려면 스킬을 설치한다 (Agent Skills 호환 하네스 전부; Claude Code는 위 실행방법 참조):
+에이전트가 이 흐름을 스스로 알게 하려면 스킬을 설치한다 — Agent Skills 표준을 따르는 하네스 전부에서 리포의 `skills/ai-alarm`을 그대로 쓴다:
 
 ```bash
-ln -s "$(pwd)/skills/ai-alarm" ~/.pi/agent/skills/ai-alarm                        # pi
-mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.agents/skills/ai-alarm   # Agent Skills 표준 위치
+mkdir -p ~/.claude/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.claude/skills/ai-alarm    # Claude Code (팀 공유는 .claude/skills/ 로 커밋)
+ln -s "$(pwd)/skills/ai-alarm" ~/.pi/agent/skills/ai-alarm                             # pi
+mkdir -p ~/.agents/skills && ln -s "$(pwd)/skills/ai-alarm" ~/.agents/skills/ai-alarm  # Agent Skills 표준 위치
+```
+
+Claude Code는 자기 셸에서 `ai-alarm`을 실행하므로, 최초 1회 권한을 허용한다 — 프롬프트에서 허용하거나 미리 설정한다:
+
+```json
+// ~/.claude/settings.json 또는 프로젝트 .claude/settings.local.json
+{
+  "permissions": {
+    "allow": ["Bash(ai-alarm:*)"]
+  }
+}
 ```
 
 pi에서는 설치 후 `/reload`. 이제 "10분 뒤에 확인해줘"라고 말하면 에이전트가 알람을 걸고, 발화를 자기 할 일로 처리한다.
