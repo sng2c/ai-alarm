@@ -64,8 +64,10 @@ def check_alarms(master_fd):
     for a in fold():
         if parse_iso(a["time"]).timestamp() <= time.time():
             at = parse_iso(a["time"]).astimezone().strftime("%Y. %m. %d. %H:%M")
-            msg = f"⏰ ALARM #{a['id']} at {at} — {a['task']}. Perform the task above.\n"
-            os.write(master_fd, msg.encode() + b"\r")
+            msg = f"⏰ ALARM #{a['id']} at {at} — {a['task']}. Perform the task above."
+            os.write(master_fd, msg.encode())
+            time.sleep(0.3)  # 붙여넣기 판정이 끝난 뒤
+            os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
             append_event({"op": "fire", "id": a["id"]})
 
 def main():
