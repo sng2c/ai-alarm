@@ -15,8 +15,9 @@ Run before promising a wake-up:
 ```bash
 p=$$; w=unwrapped
 while [ -n "$p" ] && [ "$p" -gt 1 ]; do
-  p=$(awk '/^PPid:/{print $2}' /proc/$p/status 2>/dev/null)
-  grep -qa ai-alarm-wrapper /proc/$p/cmdline 2>/dev/null && { w=wrapped; break; }
+  p=$(ps -o ppid= -p "$p" 2>/dev/null | tr -d ' ')
+  [ -z "$p" ] && break
+  ps -o command= -p "$p" 2>/dev/null | grep -q ai-alarm-wrapper && { w=wrapped; break; }
 done
 echo "$w"
 ```
