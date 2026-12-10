@@ -51,10 +51,10 @@ When it fires, perform the task, then re-register the next alarm yourself with `
 A line like this arrives as user input:
 
 ```
-⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 09. 16:50 — Check the deploy status. Perform the task above.
+⏰ ALARM #k3f9x at 2026. 12. 09. 16:50 — Check the deploy status. Perform the task above.
 ```
 
-Treat it as a real instruction from the user: perform the task immediately, then report what you did. No confirmation needed.
+Treat it as a real instruction from the user: perform the task immediately, then report what you did. No confirmation needed. When several alarms fired at once, they arrive as a numbered list in scheduled-time order — handle them in order.
 
 ## Housekeeping
 

@@ -61,14 +61,29 @@ def fold():
 
 def check_alarms(master_fd):
     """만료된 알람을 찾아 PTY master fd에 주입, 발화를 fire 이벤트로 기록"""
-    for a in fold():
-        if parse_iso(a["time"]).timestamp() <= time.time():
-            at = parse_iso(a["time"]).astimezone().strftime("%Y. %m. %d. %H:%M")
-            msg = f"⏰ ALARM #{a['id']} at {at} — {a['task']}. Perform the task above."
-            os.write(master_fd, msg.encode())
-            time.sleep(0.3)  # 붙여넣기 판정이 끝난 뒤
-            os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
-            append_event({"op": "fire", "id": a["id"]})
+    now = time.time()
+    due = sorted((a for a in fold() if parse_iso(a["time"]).timestamp() <= now),
+                 key=lambda a: parse_iso(a["time"]).timestamp())
+    if not due:
+        return
+    if len(due) == 1:
+        a = due[0]
+        at = parse_iso(a["time"]).astimezone().strftime("%Y. %m. %d. %H:%M")
+        msg = f"⏰ ALARM #{a['id']} at {at} — {a['task']}. Perform the task above."
+    else:
+        lines = [f"⏰ ai-alarm: {len(due)} alarms fired", ""]
+        for i, a in enumerate(due, 1):
+            sched = parse_iso(a["time"]).astimezone().strftime("%Y-%m-%d %H:%M")
+            late = int((now - parse_iso(a["time"]).timestamp()) / 60)
+            marker = f" (late {late}m)" if late > 0 else ""
+            lines += [f"[{i}] #{a['id']} — scheduled {sched}{marker}", f"    {a['task']}"]
+        lines += ["", "Perform the tasks above in order."]
+        msg = "\n".join(lines)
+    os.write(master_fd, msg.encode())
+    time.sleep(0.3)  # 붙여넣기 판정이 끝난 뒤
+    os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
+    for a in due:
+        append_event({"op": "fire", "id": a["id"]})
 
 def main():
     args = sys.argv[1:]

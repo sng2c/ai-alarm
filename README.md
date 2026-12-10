@@ -64,12 +64,12 @@ ai-alarm-wrapper -- claude
 사용자:  10분 뒤에 빌드 결과 확인해줘
 
 Claude:  $ ai-alarm add "16:50" "빌드 결과 확인"   ← "10분 뒤"를 절대 시각으로 환산해 직접 실행
-         ⏰ 알람 추가: #mxfg32tvb5sufq
+         ⏰ 알람 추가: #k3f9x
          알람을 걸어두겠습니다. 16:50에 확인하겠습니다.
 
 ...16:50 — wrapper가 PTY에 한 줄을 주입합니다:
 
-⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 09. 16:50 — 빌드 결과 확인. Perform the task above.
+⏰ ALARM #k3f9x at 2026. 12. 09. 16:50 — 빌드 결과 확인. Perform the task above.
 
 Claude:  빌드 결과를 확인했습니다. (해당 작업 수행)
 ```
@@ -143,7 +143,7 @@ ai-alarm list                                    # 상태: ⏳대기 / ⚠지남
 ai-alarm cancel <id>                             # 삭제: ai-alarm rm <id>와 동일
 ```
 
-`<id>`는 자동으로 부여됩니다 — 생성 시각(base36) + 난수 6자, 예: `mxfl40u5n4bwec`. 같은 밀리초 등록에도 충돌이 없고, 시각이 접두사라 정렬 순서 = 생성 순서입니다. 등록 출력으로 알려주고, `list`에 표시되며, `cancel|rm`의 삭제 키이자 발화 메시지의 식별자입니다.
+`<id>`는 자동으로 부여됩니다 — 혼동되는 0·o·1·l을 뺀 소문자 영숫자 5자, 예: `k3f9x`. 부여 전에 로그 전체(취소·발화된 알람 포함)와 충돌 검사를 합니다. 기존 14자 ID도 문자열 비교로 그대로 유효합니다. 등록 출력으로 알려주고, `list`에 표시되며, `cancel|rm`의 삭제 키이자 발화 메시지의 식별자입니다.
 
 ### `ai-alarm-wrapper` — 에이전트 실행
 
@@ -152,10 +152,23 @@ ai-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
 ai-alarm-wrapper -- claude
 ```
 
-시간이 되면 wrapper가 에이전트의 입력(PTY)에 한 줄로 주입합니다:
+시간이 되면 wrapper가 에이전트의 입력(PTY)에 주입합니다 — 단건은 한 줄입니다:
 
 ```
-⏰ ALARM #mxfg32tvb5sufq at 2026. 12. 10. 00:01 — 배포 결과 확인. Perform the task above.
+⏰ ALARM #k3f9x at 2026. 12. 10. 00:01 — 배포 결과 확인. Perform the task above.
+```
+
+동시 발화가 여러 건이면 시각 순 목록으로 한 번에 주입합니다:
+
+```
+⏰ ai-alarm: 2 alarms fired
+
+[1] #k3f9x — scheduled 2026-12-10 09:00 (late 110m)
+    배포 결과 확인
+[2] #p7mwq — scheduled 2026-12-10 10:30 (late 20m)
+    PR 리뷰 답변
+
+Perform the tasks above in order.
 ```
 
 ### 알람 라이프사이클

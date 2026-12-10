@@ -6,12 +6,13 @@
   ai-alarm cancel <id>               취소
   ai-alarm rm <id>                   삭제
 """
-import json, re, sys, time, random
+import json, re, secrets, sys, time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 FILE = Path("alarm.jsonl")
 OLD = Path("alarms.json")
+ID_CHARS = "abcdefghijkmnpqrstuvwxyz23456789"  # 혼동 문자 0·o·1·l 제외 — 32자
 
 def append_event(ev):
     """이벤트 로그에 한 줄 append — 파일을 재작성하지 않습니다"""
@@ -33,23 +34,29 @@ def migrate():
         f.flush()
     OLD.unlink()
 
-def fold():
-    """이벤트 로그를 재생해 현재 상태를 산출 — add/fire/cancel 중 마지막 op로 판정"""
+def read_events():
+    """이벤트 로그 전체 읽기 — 찢어진 마지막 줄은 무시합니다"""
     if not FILE.exists() and OLD.exists():
         migrate()
-    alarms = {}
+    events = []
     try:
         lines = FILE.read_text(encoding="utf-8").splitlines()
     except OSError:
-        return []
+        return events
     for line in lines:
         line = line.strip()
         if not line:
             continue
         try:
-            ev = json.loads(line)
+            events.append(json.loads(line))
         except ValueError:
-            continue  # 찢어진 마지막 라인은 무시
+            continue
+    return events
+
+def fold():
+    """이벤트를 재생해 현재 상태를 산출 — add/fire/cancel 중 마지막 op로 판정"""
+    alarms = {}
+    for ev in read_events():
         if ev.get("op") == "add":
             alarms[ev["id"]] = {"id": ev["id"], "time": ev["time"], "task": ev["task"], "fired": False}
         elif ev.get("op") == "fire":
@@ -58,6 +65,17 @@ def fold():
         elif ev.get("op") == "cancel":
             alarms.pop(ev["id"], None)
     return list(alarms.values())
+
+def all_ids():
+    """로그에 등장한 모든 id — 취소·발화된 알람도 포함"""
+    return {ev["id"] for ev in read_events() if ev.get("op") == "add"}
+
+def gen_id(used):
+    """혼동 없는 5자 id — 로그 전체와 충돌 검사 후 부여"""
+    while True:
+        i = "".join(secrets.choice(ID_CHARS) for _ in range(5))
+        if i not in used:
+            return i
 
 def parse_iso(s):
     return datetime.fromisoformat(s.replace("Z", "+00:00"))
@@ -68,15 +86,6 @@ def to_iso(dt):
         dt = dt.astimezone()  # naive → 로컬 타임존
     dt = dt.astimezone(timezone.utc)
     return dt.strftime("%Y-%m-%dT%H:%M:%S.") + f"{dt.microsecond // 1000:03d}Z"
-
-def gen_id():
-    """JS Date.now().toString(36) + 난수 6자와 동일한 구조"""
-    n, d = int(time.time() * 1000), "0123456789abcdefghijklmnopqrstuvwxyz"
-    s = ""
-    while n:
-        n, r = divmod(n, 36)
-        s = d[r] + s
-    return s + "".join(random.choice(d) for _ in range(6))
 
 def fmt(dt):
     """JS toLocaleString('ko-KR') 호환 — 오전/오후 12시간제"""
@@ -110,7 +119,7 @@ def main():
         if not at:
             print('Usage: ai-alarm add "16:30" "작업 내용" (시간: HH:MM 또는 ISO 8601)', file=sys.stderr)
             sys.exit(1)
-        alarm = {"id": gen_id(), "time": to_iso(at), "task": task}
+        alarm = {"id": gen_id(all_ids()), "time": to_iso(at), "task": task}
         append_event({"op": "add", **alarm, "created": to_iso(datetime.now())})
         print(f"⏰ 알람 추가: #{alarm['id']}\n   시간: {fmt(at)}\n   작업: {task}")
     elif cmd == "now":
@@ -118,7 +127,7 @@ def main():
         if not task:
             print('Usage: ai-alarm now "작업 내용" — 즉시 발화', file=sys.stderr)
             sys.exit(1)
-        alarm = {"id": gen_id(), "time": to_iso(datetime.now()), "task": task}
+        alarm = {"id": gen_id(all_ids()), "time": to_iso(datetime.now()), "task": task}
         append_event({"op": "add", **alarm, "created": to_iso(datetime.now())})
         print(f"⏰ 즉시 알람: #{alarm['id']}\n   작업: {task}")
     elif cmd == "list":
