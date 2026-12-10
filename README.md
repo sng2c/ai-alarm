@@ -58,6 +58,12 @@ flowchart TB
 ai-alarm-wrapper -- claude
 ```
 
+세션이 열리면 wrapper가 활성화 발화를 먼저 주입합니다:
+
+```
+🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
+```
+
 이제 세션에서 말하면 됩니다 (스킬·권한 설정은 아래 설치를 참조하세요):
 
 ```
@@ -65,6 +71,8 @@ ai-alarm-wrapper -- claude
 
 Claude:  $ ai-alarm add "16:50" "빌드 결과 확인"   ← "10분 뒤"를 절대 시각으로 환산해 직접 실행
          ⏰ 알람 추가: #k3f9x
+            시간: 2026. 12. 09. 오후 4:50
+            작업: 빌드 결과 확인
          알람을 걸어두겠습니다. 16:50에 확인하겠습니다.
 
 ...16:50 — wrapper가 PTY에 한 줄을 주입합니다:
@@ -152,7 +160,13 @@ ai-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
 ai-alarm-wrapper -- claude
 ```
 
-시간이 되면 wrapper가 에이전트의 입력(PTY)에 주입합니다 — 단건은 한 줄입니다:
+세션이 열리면 먼저 활성화 발화가 주입됩니다:
+
+```
+🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
+```
+
+시간이 되면 wrapper가 에이전트의 입력(PTY)에 알람을 주입합니다 — 단건은 한 줄입니다:
 
 ```
 ⏰ ALARM #k3f9x at 2026. 12. 10. 00:01 — 배포 결과 확인. Perform the task above.

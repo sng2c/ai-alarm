@@ -85,6 +85,14 @@ def check_alarms(master_fd):
     for a in due:
         append_event({"op": "fire", "id": a["id"]})
 
+def inject_activation(master_fd):
+    """세션 시작 활성화 발화 — 자식 첫 출력(TUI 부팅 신호) 직후에 주입합니다"""
+    time.sleep(0.5)  # TUI가 입력을 읽기 시작할 때까지
+    msg = "🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input."
+    os.write(master_fd, msg.encode())
+    time.sleep(0.3)  # 붙여넣기 판정이 끝난 뒤
+    os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
+
 def main():
     args = sys.argv[1:]
     if args[:1] == ["--"]:
@@ -147,6 +155,7 @@ def main():
         signal.signal(signal.SIGWINCH, resize)
 
     watch = [master, 0]
+    activated = False
     try:
         while True:
             exited, status = os.waitpid(pid, os.WNOHANG)
@@ -166,6 +175,9 @@ def main():
                         sys.exit(0)
                     sys.stdout.buffer.write(data)
                     sys.stdout.buffer.flush()
+                    if not activated:
+                        activated = True
+                        inject_activation(master)
                 elif fd == 0:
                     if not data:
                         watch = [master]  # stdin EOF — 더는 감시하지 않습니다

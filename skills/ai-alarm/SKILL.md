@@ -10,7 +10,13 @@ This session may be running inside `ai-alarm-wrapper`, which polls `./alarm.json
 
 ## Check: is this session wrapped?
 
-Run before promising a wake-up:
+If the session opened with the ai-alarm activation line, you are wrapped — skip the probe:
+
+```
+🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
+```
+
+If you haven't seen it, run this probe before promising a wake-up:
 
 ```bash
 p=$$; w=unwrapped
