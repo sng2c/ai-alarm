@@ -59,10 +59,11 @@ def fold():
             alarms.pop(ev["id"], None)
     return [a for a in alarms.values() if not a["fired"]]
 
-def check_alarms(master_fd):
-    """만료된 알람을 찾아 PTY master fd에 주입, 발화를 fire 이벤트로 기록"""
+def check_alarms(master_fd, t0):
+    """만료된 알람을 찾아 PTY master fd에 주입, 발화를 fire 이벤트로 기록
+    — 세션 시작 전부터 지난 밀린 알림은 건드리지 않습니다 (스킬이 확인해 수행)"""
     now = time.time()
-    due = sorted((a for a in fold() if parse_iso(a["time"]).timestamp() <= now),
+    due = sorted((a for a in fold() if t0 <= parse_iso(a["time"]).timestamp() <= now),
                  key=lambda a: parse_iso(a["time"]).timestamp())
     if not due:
         return
@@ -84,13 +85,6 @@ def check_alarms(master_fd):
     os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
     for a in due:
         append_event({"op": "fire", "id": a["id"]})
-
-def inject_activation(master_fd):
-    """세션 시작 활성화 발화 — TUI 출력이 조용해진 뒤(부팅 완료 신호)에 주입합니다"""
-    msg = "🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input."
-    os.write(master_fd, msg.encode())
-    time.sleep(0.3)  # 붙여넣기 판정이 끝난 뒤
-    os.write(master_fd, b"\r")  # 단독 Enter 키 입력으로 제출
 
 def main():
     args = sys.argv[1:]
@@ -154,7 +148,7 @@ def main():
         signal.signal(signal.SIGWINCH, resize)
 
     watch = [master, 0]
-    activated, last_out = False, None
+    t0 = time.time()  # 세션 시작 — 이전부터 지난 알림은 스킬 영역
     try:
         while True:
             exited, status = os.waitpid(pid, os.WNOHANG)
@@ -174,19 +168,12 @@ def main():
                         sys.exit(0)
                     sys.stdout.buffer.write(data)
                     sys.stdout.buffer.flush()
-                    last_out = time.time()
                 elif fd == 0:
                     if not data:
                         watch = [master]  # stdin EOF — 더는 감시하지 않습니다
                     else:
                         os.write(master, data)
-            if not activated:
-                if last_out is not None and time.time() - last_out >= 2.0:
-                    activated = True
-                    inject_activation(master)
-                    check_alarms(master)  # 첫인사 직후 밀린 알림부터 회수
-            else:
-                check_alarms(master)
+            check_alarms(master, t0)
     except KeyboardInterrupt:
         cleanup(signal.SIGTERM)
         sys.exit(0)

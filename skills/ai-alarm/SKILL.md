@@ -10,13 +10,7 @@ This session may be running inside `ai-alarm-wrapper`, which polls `./alarm.json
 
 ## Check: is this session wrapped?
 
-If the session opened with the ai-alarm activation line, you are wrapped — skip the probe:
-
-```
-🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
-```
-
-If you haven't seen it, run this probe before promising a wake-up:
+Run before promising a wake-up:
 
 ```bash
 p=$$; w=unwrapped
@@ -28,7 +22,11 @@ echo "$w"
 ```
 
 - `wrapped` — alarms fire into this session. Proceed.
-- `unwrapped` — alarms persist in `./alarm.jsonl` (⚠지남) and fire when a wrapped session next starts in this cwd. Tell the user that in-session wake-ups require `ai-alarm-wrapper -- <agent>`.
+- `unwrapped` — alarms persist in `./alarm.jsonl` (⚠지남) and are performed by the agent when a wrapped session next starts in this cwd. Tell the user that in-session wake-ups require `ai-alarm-wrapper -- <agent>`.
+
+## Backlog: overdue alarms
+
+When this skill loads in a wrapped session, check the backlog once — run `ai-alarm list`. Overdue alarms (⚠지남, whose time passed before this session started) are yours to perform directly: they will NOT be fired into the session. Perform each task, then close it with `ai-alarm rm <id>`.
 
 ## Register an alarm
 

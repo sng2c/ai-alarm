@@ -37,7 +37,7 @@ flowchart TB
 **유일한 인터페이스는 `alarm.jsonl`입니다** — append-only 이벤트 로그로, 등록·발화·취소가 모두 한 줄 append로 기록되고 상태는 로그를 재생해 판정됩니다. 이 탈결합이 핵심입니다:
 
 - 에이전트 세션 안에서 `ai-alarm add`로 스스로 알람을 걸 수 있습니다 — 같은 cwd면 wrapper에 도달합니다
-- wrapper가 죽어도 알람은 파일에 남고, 다음 wrapper 세션이 지나간 알람부터 회수합니다
+- wrapper가 죽어도 알람은 파일에 남습니다 — 밀린(지난) 알림은 다음 세션에서 에이전트가 스킬로 확인해 직접 수행합니다
 - `ai-alarm` CLI는 wrapper 없이도, wrapper는 CLI 없이도 동작합니다
 
 ### 핵심 원칙
@@ -56,12 +56,6 @@ flowchart TB
 
 ```bash
 ai-alarm-wrapper -- claude
-```
-
-세션이 열리면 wrapper가 활성화 발화를 먼저 주입합니다:
-
-```
-🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
 ```
 
 이제 세션에서 말하면 됩니다 (스킬·권한 설정은 아래 설치를 참조하세요):
@@ -160,12 +154,6 @@ ai-alarm-wrapper -- pi          # 어떤 CLI 에이전트든 감싸서 실행
 ai-alarm-wrapper -- claude
 ```
 
-세션이 열리면 먼저 활성화 발화가 주입됩니다:
-
-```
-🔔 ai-alarm active — this session is wrapped by ai-alarm-wrapper. Handle time-based requests with ai-alarm add (HH:MM or ISO 8601); fired alarms arrive here as user input.
-```
-
 시간이 되면 wrapper가 에이전트의 입력(PTY)에 알람을 주입합니다 — 단건은 한 줄입니다:
 
 ```
@@ -190,16 +178,16 @@ Perform the tasks above in order.
 | 상태 | 의미 |
 |---|---|
 | ⏳대기 | `time`이 미래 — wrapper가 최대 1초 간격으로 폴링 |
-| ⚠지남 | `time`이 지났으나 아직 발화 안 됨 — wrapper 부재 중에도 파일에 잔존 |
+| ⚠지남 | 세션 시작 전부터 `time`이 지난 밀린 알림 — wrapper가 발화하지 않고, 에이전트가 스킬로 확인해 수행합니다 |
 | ✓발화 | PTY에 주입 완료, fire 이벤트로 로그에 기록 |
 
-발화되지 않은 알람은 파일에서 사라지지 않습니다. wrapper를 새로 띄우면 지나간 알람부터 즉시 회수합니다.
+발화되지 않은 알람은 파일에서 사라지지 않습니다. 밀린 알림은 세션에서 에이전트가 `ai-alarm list`로 확인해 수행하고 `rm`으로 정리합니다.
 
 기존 `alarms.json`(배열)은 최초 실행 시 자동으로 이벤트 로그로 변환됩니다.
 
 ## 제약
 
-- 주입은 wrapper 세션 안에서만 일어납니다. wrapper 없이 흐른 시간은 ⚠지남으로 쌓입니다.
+- 주입은 wrapper 세션 안에서만 일어납니다. wrapper 없이 흐른 시간은 ⚠지남으로 쌓입니다 — 백로그는 발화가 아니라 에이전트(스킬)가 직접 수행합니다.
 - 같은 cwd에서 wrapper를 여러 개 띄우면 같은 알람이 중복 주입될 수 있습니다.
 - 발화 메시지는 키스트로크로 들어가므로, TUI 화면이 잠깐 흔들릴 수 있습니다.
 - 주입이 화면에 두 번 표시돼도 실제 주입은 한 번입니다 — 한 번은 PTY 에코입니다.
