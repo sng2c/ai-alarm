@@ -180,9 +180,9 @@ def main():
                         watch = [master]  # stdin EOF — 더는 감시하지 않습니다
                     else:
                         os.write(master, data)
-            if not activated and last_out is not None and time.time() - last_out >= 0.5:
+            if not activated and last_out is not None and time.time() - last_out >= 2.0:
                 activated = True
-                inject_activation(master)  # 출력이 멈춤 = 부팅 완료, 이제 주입
+                inject_activation(master)  # 출력이 충분히 조용해짐 = 부팅 완료, 이제 주입
             check_alarms(master)
     except KeyboardInterrupt:
         cleanup(signal.SIGTERM)
